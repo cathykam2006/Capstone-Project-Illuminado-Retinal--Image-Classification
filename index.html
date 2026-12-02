@@ -5,11 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
   <title>Iluminado - Retinal Disease Screening | Cathy Kam</title>
   <meta name="description" content="Retinal fundus photo screening with EfficientNet-B0 and heatmaps. Runs entirely in your browser; images never leave your device. Built by Cathy Kam." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👁️</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230E7C86' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3' fill='%230E7C86'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#0E7C86" />
+  <style>
+    /* Loading screen shown while Python and the models load in the browser */
+    #boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px;
+            background: #FFFFFF; color: #18242E; font: 16px/1.5 "Source Sans 3", "Source Sans Pro", system-ui, sans-serif;
+            transition: opacity .35s ease; }
+    #boot.done { opacity: 0; pointer-events: none; }
+    #boot .card { width: min(520px, 100%); }
+    #boot .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #0E7C86;
+                   letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+    #boot h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.15; margin: 10px 0 8px; }
+    #boot p { margin: 0 0 20px; color: #56636E; }
+    #boot .eye { width: 64px; height: 64px; margin-bottom: 18px; border-radius: 50%;
+                 background: radial-gradient(circle at 50% 50%, #F2C57C 0 18%, #E58E3C 40%, #9C3D18 72%, #1B1B1B 74%);
+                 animation: breathe 2.2s ease-in-out infinite; }
+    #boot .bar { height: 6px; border-radius: 3px; background: #E8EEF2; overflow: hidden; }
+    #boot .bar i { display: block; height: 100%; width: 40%; border-radius: 3px; background: #0E7C86;
+                   animation: slide 1.4s ease-in-out infinite; }
+    #boot .step { margin-top: 12px; font-size: 14px; color: #56636E; min-height: 1.5em; }
+    @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+    @keyframes breathe { 50% { transform: scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) { #boot .bar i, #boot .eye { animation: none; } #boot .bar i { width: 60%; } }
+  </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.12.3/build/stlite.css" />
 </head>
 <body>
+  <div id="boot" role="status" aria-live="polite">
+    <div class="card">
+      <div class="eye" aria-hidden="true"></div>
+      <div class="brand">Iluminado · Retinal screening</div>
+      <h1>Loading the screening models</h1>
+      <p>Everything runs in your browser, so photos never leave your device. The first visit takes a little while.</p>
+      <div class="bar" aria-hidden="true"><i></i></div>
+      <div class="step" id="boot-step">Starting Python…</div>
+    </div>
+  </div>
   <div id="root"></div>
+  <script>
+  (() => {
+    const boot = document.getElementById("boot"), stepEl = document.getElementById("boot-step");
+    const steps = [[0, "Starting Python…"], [5000, "Installing NumPy, pandas and Pillow…"],
+                   [12000, "Loading the two EfficientNet-B0 models…"], [22000, "Analysing the sample image…"],
+                   [40000, "Still working. Slow connections can take up to a minute."]];
+    const timers = steps.map(([ms, text]) => setTimeout(() => { stepEl.textContent = text; }, ms));
+    const finish = () => { timers.forEach(clearTimeout); boot.classList.add("done"); setTimeout(() => boot.remove(), 400); };
+    const ready = () => document.querySelector("#root h1, #root [data-testid='stException'], #root [data-testid='stAlert']");
+    const watch = new MutationObserver(() => { if (ready()) { watch.disconnect(); finish(); } });
+    watch.observe(document.getElementById("root"), { childList: true, subtree: true });
+    setTimeout(() => { watch.disconnect(); finish(); }, 120000);   // never block the page for good
+    window.addEventListener("error", (e) => {
+      if (e.target && e.target.tagName === "SCRIPT") stepEl.textContent = "Couldn't load the app. Check your connection and refresh the page.";
+    }, true);
+  })();
+  </script>
   <noscript>This app runs Python in your browser, so it needs JavaScript turned on.</noscript>
   <script type="module">
     import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.12.3/build/stlite.js";
@@ -42,6 +92,7 @@
         files,
         streamlitConfig: {
           "server.maxUploadSize": 20,
+          "theme.primaryColor": "#0E7C86",
           "client.toolbarMode": "viewer",
         },
       },
